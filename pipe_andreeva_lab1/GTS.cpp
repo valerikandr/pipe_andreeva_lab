@@ -3,8 +3,12 @@
 #include <iostream>
 #include <fstream>
 #include <unordered_set>
+#include <vector>
+#include <algorithm>
 
 using namespace std;
+
+unordered_set<int> ViborPipe(const unordered_set<int>& found);
 
 bool FilterPipeName(const Pipe& pipe, string name) {
     return pipe.CheckName(name);
@@ -23,6 +27,19 @@ bool FilterCSPercent(const CS& station, int percent) {
     return station.CheckPercent(percent);
 }
 
+unordered_set<int> PoiskCS(const unordered_map<int, CS>& stations) {
+    string name;
+    cout << "Введите название КС: ";
+    INPUT_LINE(cin, name);
+    return FindByFilter(stations, FilterCSName, name);
+}
+
+unordered_set<int> PoiskPercent(const unordered_map<int, CS>& stations) {
+    cout << "Минимальный процент незадействованных цехов: ";
+    int percent = GetCorrectNumber(0, 100);
+    return FindByFilter(stations, FilterCSPercent, percent);
+}
+
 unordered_set<int> FindPipes(const unordered_map<int, Pipe>& pipes) {
     cout << "1. По названию\n2. По ремонту\n";
     int choice = GetCorrectNumber(1, 2);
@@ -38,6 +55,19 @@ unordered_set<int> FindPipes(const unordered_map<int, Pipe>& pipes) {
     bool repair = GetCorrectNumber(0, 1);
     return FindByFilter(pipes, FilterPipeRepair, repair);
 }
+
+void GTS::PoiskPipe() const {
+    unordered_set<int> found = FindPipes(Pipes);
+
+    if (found.empty()) {
+        cout << "Трубы не найдены\n";
+        return;
+    }
+
+    for (int id : found)
+        cout << Pipes.at(id);
+}
+
 
 void GTS::PaketPipe() {
     unordered_set<int> found = FindPipes(Pipes);
@@ -61,10 +91,16 @@ void GTS::PaketPipe() {
         cout << "Новое состояние ремонта (0 или 1): ";
         bool repair = GetCorrectNumber(0, 1);
 
-        for (int id : ids)
-            Pipes.at(id).SetRepair(repair);
+        for (int id : ids) {
+            if (Links.count(id)) {
+                cout << "Сначала отсоедините трубу " << id << "\n";
+                continue;
+            }
 
-        cout << "Трубы изменены\n";
+            Pipes.at(id).SetRepair(repair);
+        }
+
+        cout << "Пакетная обработка завершена\n";
     }
     else {
         for (int id : ids) {
@@ -79,6 +115,7 @@ void GTS::PaketPipe() {
         }
     }
 }
+
 
 unordered_set<int> ViborPipe(const unordered_set<int>& found) {
     unordered_set<int> ids;
@@ -133,14 +170,22 @@ void GTS::Show() const {
         cout << station;
 }
 
+
 void GTS::EditPipe() {
     cout << "Введите ID трубы: ";
     int id = GetCorrectNumber(1, 1000000);
 
-    if (Pipes.count(id))
-        Pipes.at(id).EditPipe();
-    else
+    if (!Pipes.count(id)) {
         cout << "Труба не найдена\n";
+        return;
+    }
+
+    if (Links.count(id)) {
+        cout << "Сначала отсоедините трубу\n";
+        return;
+    }
+
+    Pipes.at(id).EditPipe();
 }
 
 void GTS::EditCS() {
@@ -192,51 +237,12 @@ void GTS::DeleteCS() {
     cout << "КС удалена\n";
 }
 
-
-void GTS::PoiskPipe() const {
-    cout << "1. По названию\n2. По ремонту\n";
-    int choice = GetCorrectNumber(1, 2);
-
-    unordered_set<int> found;
-
-    if (choice == 1) {
-        string name;
-        cout << "Введите название трубы: ";
-        INPUT_LINE(cin, name);
-        found = FindByFilter(Pipes, FilterPipeName, name);
-    }
-    else {
-        cout << "В ремонте? 1 - да, 0 - нет: ";
-        bool repair = GetCorrectNumber(0, 1);
-        found = FindByFilter(Pipes, FilterPipeRepair, repair);
-    }
-
-    if (found.empty()) {
-        cout << "Трубы не найдены\n";
-        return;
-    }
-
-    for (int id : found)
-        cout << Pipes.at(id);
-}
-
 void GTS::PoiskStation() const {
     cout << "1. По названию\n2. По проценту цехов\n";
     int choice = GetCorrectNumber(1, 2);
 
-    unordered_set<int> found;
-
-    if (choice == 1) {
-        string name;
-        cout << "Введите название КС: ";
-        INPUT_LINE(cin, name);
-        found = FindByFilter(CSS, FilterCSName, name);
-    }
-    else {
-        cout << "Минимальный процент незадействованных цехов: ";
-        int percent = GetCorrectNumber(0, 100);
-        found = FindByFilter(CSS, FilterCSPercent, percent);
-    }
+    unordered_set<int> found = (choice == 1) ?
+        PoiskCS(CSS) : PoiskPercent(CSS);
 
     if (found.empty()) {
         cout << "КС не найдены\n";
@@ -247,7 +253,6 @@ void GTS::PoiskStation() const {
         cout << CSS.at(id);
 }
 
-
 int GTS::FindFreePipe(int diameter) const {
     for (const auto& [id, pipe] : Pipes)
         if (!Links.count(id) &&
@@ -302,61 +307,6 @@ void GTS::Disconnect() {
     Links.erase(id);
     cout << "Труба отсоединена\n";
 }
-
-int GTS::FindFreePipe(int diameter) const {
-    for (const auto& [id, pipe] : Pipes)
-        if (!Links.count(id) &&
-            pipe.getDiameter() == diameter &&
-            !pipe.CheckRepair(true))
-            return id;
-
-    return 0;
-}
-
-void GTS::Connect() {
-    cout << "Введите ID КС входа: ";
-    int idIn = GetCorrectNumber(1, 1000000);
-
-    cout << "Введите ID КС выхода: ";
-    int idOut = GetCorrectNumber(1, 1000000);
-
-    if (!CSS.count(idIn) || !CSS.count(idOut) || idIn == idOut) {
-        cout << "Некорректные ID станций\n";
-        return;
-    }
-
-    int diameter = GetDiameter();
-    int id = FindFreePipe(diameter);
-
-    if (id == 0) {
-        cout << "Свободной трубы нет. Создать новую? 1 - да, 0 - нет: ";
-        if (GetCorrectNumber(0, 1) == 0)
-            return;
-
-        Pipe pipe;
-        pipe.InputForConnection(diameter);
-        id = pipe.getId();
-        Pipes.emplace(id, pipe);
-    }
-
-    Links[id] = { idIn, idOut };
-    cout << "Труба " << id << " соединяет КС "
-        << idIn << " и КС " << idOut << "\n";
-}
-
-void GTS::Disconnect() {
-    cout << "Введите ID трубы: ";
-    int id = GetCorrectNumber(1, 1000000);
-
-    if (!Links.count(id)) {
-        cout << "Труба не подключена\n";
-        return;
-    }
-
-    Links.erase(id);
-    cout << "Труба отсоединена\n";
-}
-
 
 void GTS::SaveFile() const {
     string filename;
@@ -452,12 +402,14 @@ void GTS::Zagruzka() {
 
     for (int i = 0; i < count; i++) {
         int id, idIn, idOut;
+
         if (!(fin >> id >> idIn >> idOut) ||
             !newPipes.count(id) ||
             !newCSS.count(idIn) ||
             !newCSS.count(idOut) ||
             idIn == idOut ||
-            newLinks.count(id)) {
+            newLinks.count(id) ||
+            newPipes.at(id).CheckRepair(true)) {
             cout << "Ошибка соединений\n";
             return;
         }
@@ -479,4 +431,70 @@ void GTS::Zagruzka() {
     CS::UpdateMaxID(CSS);
 
     cout << "Данные загружены\n";
+}
+
+
+void GTS::TopologicalSort() const {
+    int n = static_cast<int>(CSS.size());
+
+    if (n == 0) {
+        cout << "КС нет\n";
+        return;
+    }
+
+    vector<int> ids;
+    for (const auto& [id, station] : CSS)
+        ids.push_back(id);
+
+    sort(ids.begin(), ids.end());
+
+    unordered_map<int, int> index;
+    for (int i = 0; i < n; i++)
+        index[ids[i]] = i;
+
+    vector<vector<int>> matrix(n, vector<int>(n, 0));
+
+    for (const auto& [id, link] : Links)
+        matrix[index.at(link.idIn)][index.at(link.idOut)] = 1;
+
+    cout << "Матрица смежности:\n";
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++)
+            cout << matrix[i][j] << " ";
+        cout << "\n";
+    }
+
+    vector<int> inCount(n, 0);
+    vector<int> used(n, 0);
+    vector<int> result;
+
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++)
+            inCount[j] += matrix[i][j];
+
+    for (int step = 0; step < n; step++) {
+        int current = -1;
+
+        for (int i = 0; i < n; i++)
+            if (!used[i] && inCount[i] == 0) {
+                current = i;
+                break;
+            }
+
+        if (current == -1) {
+            cout << "Сортировка невозможна: есть цикл\n";
+            return;
+        }
+
+        used[current] = 1;
+        result.push_back(ids[current]);
+
+        for (int j = 0; j < n; j++)
+            inCount[j] -= matrix[current][j];
+    }
+
+    cout << "Топологическая сортировка КС: ";
+    for (int id : result)
+        cout << id << " ";
+    cout << "\n";
 }

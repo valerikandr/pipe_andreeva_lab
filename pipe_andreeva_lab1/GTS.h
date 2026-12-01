@@ -29,5 +29,6 @@ public:
     void SaveFile() const;
     void Zagruzka();
     void PaketPipe();
+    void TopologicalSort() const;
 };
 

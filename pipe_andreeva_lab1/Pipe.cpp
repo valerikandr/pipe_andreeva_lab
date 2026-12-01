@@ -73,7 +73,10 @@ void Pipe::EditPipe() {
 }
 
 bool Pipe::CheckPipe() const {
-	return id > 0 && id < INT_MAX && !name.empty() && l > 0 && d > 0;
+    return id > 0 && id < INT_MAX &&
+        !name.empty() && l > 0 &&
+        (d == 500 || d == 700 ||
+         d == 1000 || d == 1400);
 }
 
 bool Pipe::CheckName(const string& value) const {

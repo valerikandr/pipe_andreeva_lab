@@ -26,6 +26,7 @@ void Menu() {
 		<< "12. Пакетное редактирование\n"
 		<< "13. Соединить КС трубой\n"
 		<< "14. Отсоединить трубу\n"
+		<< "15. Топологическая сортировка\n"
 		<< "0. Выход\n";
 }
 
@@ -57,7 +58,7 @@ int main() {
 	while (true) {
 		Menu();
 		cout << "Введите команду: ";
-		number = GetCorrectNumber(0, 14);
+		number = GetCorrectNumber(0, 15);
 
 		switch (number) {
 		case 1:
@@ -114,6 +115,10 @@ int main() {
 
 		case 14:
 			gts.Disconnect();
+			break;
+
+		case 15:
+			gts.TopologicalSort();
 			break;
 
 		case 0:
