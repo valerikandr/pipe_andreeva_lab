@@ -227,11 +227,17 @@ void GTS::DeleteCS() {
         return;
     }
 
-    for (const auto& [pipeId, link] : Links)
+    bool connected = false;
+
+    for (const auto& [pipeId, link] : Links) {
         if (link.idIn == id || link.idOut == id) {
-            cout << "Сначала отсоедините трубы\n";
-            return;
+            cout << "Сначала отсоедините трубу ID: " << pipeId << "\n";
+            connected = true;
         }
+    }
+
+    if (connected)
+        return;
 
     CSS.erase(id);
     cout << "КС удалена\n";
@@ -299,7 +305,7 @@ void GTS::Disconnect() {
     cout << "Введите ID трубы: ";
     int id = GetCorrectNumber(1, 1000000);
 
-    if (!Links.count(id)) {
+    if (!Links.count(id)) {//!!
         cout << "Труба не подключена\n";
         return;
     }
@@ -497,4 +503,48 @@ void GTS::TopologicalSort() const {
     for (int id : result)
         cout << id << " ";
     cout << "\n";
+}
+
+void GTS::CalculateFlow() const {
+    if (CSS.empty()) {
+        cout << "КС нет\n";
+        return;
+    }
+
+    cout << "Введите ID начальной КС: ";
+    int start = GetCorrectNumber(1, 1000000);
+
+    cout << "Введите ID конечной КС: ";
+    int end = GetCorrectNumber(1, 1000000);
+
+    if (!CSS.count(start) || !CSS.count(end)) {
+        cout << "КС не найдена\n";
+        return;
+    }
+
+    if (start == end) {
+        cout << "КС должны быть разными\n";
+        return;
+    }
+
+    unordered_map<int, int> index;
+    int n = 0;
+
+    for (const auto& [id, station] : CSS)
+        index[id] = n++;
+
+    Graph graph;
+    graph.n = n;
+
+    for (const auto& [id, link] : Links) {
+        int u = index.at(link.idIn);
+        int v = index.at(link.idOut);
+        long long capacity = Pipes.at(id).PipeCapacity();
+
+        graph.edges.push_back({ u, v, capacity });
+    }
+
+    long long maxFlow = participant_2(graph, index.at(start), index.at(end));
+
+    cout << "Максимальный поток: " << maxFlow / 1000.0 << "\n";
 }

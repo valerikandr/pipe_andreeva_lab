@@ -2,6 +2,7 @@
 #include <unordered_map>
 #include "Pipe.h"
 #include "CS.h"
+#include "Maxflow.h"
 
 struct Link {
     int idIn = 0;
@@ -30,5 +31,6 @@ public:
     void Zagruzka();
     void PaketPipe();
     void TopologicalSort() const;
+    void CalculateFlow() const;
 };
 

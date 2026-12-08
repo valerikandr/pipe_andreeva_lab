@@ -15,6 +15,8 @@ private:
     static int MaxID;
 
 public:
+    int getLength() const { return l; }
+    int PipeCapacity() const;
     friend std::ostream& operator<<(std::ostream& out, const Pipe& pipe);
     friend std::istream& operator>>(std::istream& in, Pipe& pipe);
     friend std::ofstream& operator<<(std::ofstream& out, const Pipe& pipe);

@@ -27,6 +27,7 @@ void Menu() {
 		<< "13. Соединить КС трубой\n"
 		<< "14. Отсоединить трубу\n"
 		<< "15. Топологическая сортировка\n"
+		<< "16. Максимальный поток\n"
 		<< "0. Выход\n";
 }
 
@@ -58,7 +59,7 @@ int main() {
 	while (true) {
 		Menu();
 		cout << "Введите команду: ";
-		number = GetCorrectNumber(0, 15);
+		number = GetCorrectNumber(0, 16);
 
 		switch (number) {
 		case 1:
@@ -119,6 +120,10 @@ int main() {
 
 		case 15:
 			gts.TopologicalSort();
+			break;
+
+		case 16:
+			gts.CalculateFlow();
 			break;
 
 		case 0:

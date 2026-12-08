@@ -2,6 +2,7 @@
 #include <iostream>
 #include "Utils.h"
 #include <climits>
+#include <cmath>
 
 using namespace std;
 
@@ -104,4 +105,14 @@ void Pipe::InputForConnection(int diameter) {
 
 	d = diameter;
 	vremonte = false;
+}
+
+int Pipe::PipeCapacity() const {
+	if (vremonte || l <= 0)
+		return 0;
+
+	double D = d / 1000.0;
+	double result = sqrt(pow(D, 5) / l);
+
+	return static_cast<int>(result * 1000);
 }
